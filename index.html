@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PaySlip Pro — Salary Slip Generator</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body data-theme="dark">
+
+  <!-- ===== SIDEBAR NAV ===== -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <svg width="28" height="28" viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect width="28" height="28" rx="8" fill="#2563EB"/>
+        <path d="M7 9h14M7 14h10M7 19h12" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+        <circle cx="21" cy="19" r="3" fill="#60A5FA"/>
+      </svg>
+      <span class="sidebar-brand">PaySlip<strong>Pro</strong></span>
+    </div>
+
+    <nav class="sidebar-nav">
+      <a href="#" class="nav-item active" data-page="generator" onclick="showPage('generator',this)">
+        <svg viewBox="0 0 20 20" fill="currentColor"><path d="M4 4a2 2 0 012-2h4.586A2 2 0 0112 2.586L15.414 6A2 2 0 0116 7.414V16a2 2 0 01-2 2H6a2 2 0 01-2-2V4z"/></svg>
+        Generate Slip
+      </a>
+      <a href="#" class="nav-item" data-page="dashboard" onclick="showPage('dashboard',this)">
+        <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M3 3h5v5H3V3zm0 9h5v5H3v-5zm9-9h5v5h-5V3zm0 9h5v5h-5v-5z" clip-rule="evenodd"/></svg>
+        Payroll Dashboard
+      </a>
+      <a href="#" class="nav-item" data-page="records" onclick="showPage('records',this)">
+        <svg viewBox="0 0 20 20" fill="currentColor"><path d="M9 2a1 1 0 000 2h2a1 1 0 100-2H9z"/><path fill-rule="evenodd" d="M4 5a2 2 0 012-2 1 1 0 000 2 1 1 0 011 1v10a1 1 0 01-1 1H6a2 2 0 01-2-2V5zm8-2a2 2 0 012 2v10a2 2 0 01-2 2h-1a1 1 0 01-1-1V6a1 1 0 011-1 1 1 0 000-2h1z" clip-rule="evenodd"/></svg>
+        Saved Records
+      </a>
+      <a href="#" class="nav-item" data-page="employees" onclick="showPage('employees',this)">
+        <svg viewBox="0 0 20 20" fill="currentColor"><path d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z"/></svg>
+        Employee Management
+      </a>
+      <a href="#" class="nav-item" data-page="attendance" onclick="showPage('attendance',this)">
+        <svg viewBox="0 0 20 20" fill="currentColor"><path d="M6 2a1 1 0 011 1v1h6V3a1 1 0 112 0v1h1a2 2 0 012 2v10a2 2 0 01-2 2H4a2 2 0 01-2-2V6a2 2 0 012-2h1V3a1 1 0 011-1zm10 5H4v9h12V7z"/></svg>
+        Attendance Management
+      </a>
+    </nav>
+
+    <div class="sidebar-footer">
+      <button class="theme-toggle" id="themeToggle" onclick="toggleTheme()" title="Toggle dark mode">
+        <svg id="themeIcon" viewBox="0 0 20 20" fill="currentColor"><path d="M17.293 13.293A8 8 0 016.707 2.707a8.001 8.001 0 1010.586 10.586z"/></svg>
+        <span id="themeLabel">Dark Mode</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- ===== MAIN CONTENT ===== -->
+  <main class="main-content">
+
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="menu-toggle" onclick="toggleSidebar()">
+          <span></span><span></span><span></span>
+        </button>
+        <h1 class="page-title" id="pageTitle">Generate Salary Slip</h1>
+      </div>
+      <div class="topbar-right">
+        <span class="slip-counter" id="slipCounter">Slips saved: <strong id="savedCount">0</strong></span>
+      </div>
+    </header>
+
+    <!-- ===== PAGE: PAYROLL DASHBOARD ===== -->
+    <section class="page" id="page-dashboard">
+      <div class="dashboard-wrap">
+        <div class="dashboard-header">
+          <div>
+            <p class="dashboard-eyebrow">Overview</p>
+            <h2 class="dashboard-title">Payroll Dashboard</h2>
+          </div>
+          <span class="dashboard-pill" id="dashboardPeriod">This Month</span>
+        </div>
+
+        <div class="dashboard-stats-grid">
+          <div class="dashboard-stat-card">
+            <span>Total Employees</span>
+            <strong id="statEmployees">0</strong>
+          </div>
+          <div class="dashboard-stat-card accent-blue">
+            <span>Total Monthly Payroll</span>
+            <strong id="statPayroll">₹0</strong>
+          </div>
+          <div class="dashboard-stat-card accent-red">
+            <span>Total Deductions</span>
+            <strong id="statDeductions">₹0</strong>
+          </div>
+          <div class="dashboard-stat-card accent-green">
+            <span>Total Bonuses</span>
+            <strong id="statBonuses">₹0</strong>
+          </div>
+          <div class="dashboard-stat-card accent-gold">
+            <span>Average Salary</span>
+            <strong id="statAverage">₹0</strong>
+          </div>
+          <div class="dashboard-stat-card accent-purple">
+            <span>Highest Salary</span>
+            <strong id="statHighest">₹0</strong>
+          </div>
+          <div class="dashboard-stat-card accent-orange">
+            <span>Lowest Salary</span>
+            <strong id="statLowest">₹0</strong>
+          </div>
+        </div>
+
+        <div class="dashboard-charts-grid">
+          <div class="card chart-card">
+            <div class="card-header">
+              <svg viewBox="0 0 20 20" fill="currentColor"><path d="M3 3h14v14H3z"/></svg>
+              Department-wise Salary Distribution
+            </div>
+            <div class="card-body chart-panel">
+              <canvas id="departmentChart"></canvas>
+            </div>
+          </div>
+          <div class="card chart-card">
+            <div class="card-header">
+              <svg viewBox="0 0 20 20" fill="currentColor"><path d="M3 3h14v14H3z"/></svg>
+              Monthly Payroll Trends
+            </div>
+            <div class="card-body chart-panel">
+              <canvas id="trendChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== PAGE: GENERATOR ===== -->
+    <section class="page active" id="page-generator">
+      <div class="generator-grid">
+
+        <!-- LEFT: FORM PANEL -->
+        <div class="form-panel">
+
+          <!-- Company Info Card -->
+          <div class="card">
+            <div class="card-header">
+              <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M4 4a2 2 0 012-2h8a2 2 0 012 2v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4zm3 1h2v2H7V5zm2 4H7v2h2V9zm2-4h2v2h-2V5zm2 4h-2v2h2V9z" clip-rule="evenodd"/></svg>
+              Company Information
+            </div>
+            <div class="card-body">
+              <div class="logo-upload-row">
+                <div class="logo-preview" id="logoPreview">
+                  <svg viewBox="0 0 40 40" fill="none"><rect width="40" height="40" rx="8" fill="#EFF6FF"/><path d="M12 28l6-8 4 5 3-4 5 7H12z" fill="#BFDBFE"/><circle cx="26" cy="16" r="3" fill="#93C5FD"/></svg>
+                </div>
+                <div class="logo-upload-wrap">
+                  <label class="upload-btn" for="logoUpload">Upload Logo</label>
+                  <input type="file" id="logoUpload" accept="image/*" onchange="handleLogoUpload(event)" />
+                  <span class="upload-hint">PNG, JPG up to 2MB</span>
+                </div>
+              </div>
+              <div class="form-grid-2">
+                <div class="form-group full">
+                  <label>Company Name <span class="req">*</span></label>
+                  <input type="text" id="companyName" placeholder="Acme Corp Pvt. Ltd." oninput="liveUpdate()" />
+                </div>
+                <div class="form-group full">
+                  <label>Company Address</label>
+                  <input type="text" id="companyAddress" placeholder="123 MG Road, Bangalore, KA 560001" oninput="liveUpdate()" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Employee Info Card -->
+          <div class="card">
+            <div class="card-header">
+              <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"/></svg>
+              Employee Details
+            </div>
+            <div class="card-body">
+              <div class="form-grid-2">
+                <div class="form-group">
+                  <label>Employee Name <span class="req">*</span></label>
+                  <input type="text" id="empName" placeholder="Ravi Kumar" oninput="liveUpdate()" />
+                </div>
+                <div class="form-group">
+                  <label>Employee ID <span class="req">*</span></label>
+                  <input type="text" id="empId" placeholder="EMP-2024-001" oninput="liveUpdate()" />
+                </div>
+                <div class="form-group">
+                  <label>Designation <span class="req">*</span></label>
+                  <input type="text" id="designation" placeholder="Software Engineer" oninput="liveUpdate()" />
+                </div>
+                <div class="form-group">
+                  <label>Department</label>
+                  <input type="text" id="department" placeholder="Engineering" oninput="liveUpdate()" />
+                </div>
+                <div class="form-group">
+                  <label>Date of Joining</label>
+                  <input type="date" id="doj" oninput="liveUpdate()" />
+                </div>
+                <div class="form-group">
+                  <label>PAN Number</label>
+                  <input type="text" id="panNo" placeholder="ABCDE1234F" maxlength="10" oninput="this.value=this.value.toUpperCase();liveUpdate()" />
+                </div>
+                <div class="form-group">
+                  <label>Pay Period Month <span class="req">*</span></label>
+                  <select id="payMonth" onchange="liveUpdate()">
+                    <option value="">Select Month</option>
+                    <option>January</option><option>February</option><option>March</option>
+                    <option>April</option><option>May</option><option>June</option>
+                    <option>July</option><option>August</option><option>September</option>
+                    <option>October</option><option>November</option><option>December</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label>Pay Period Year <span class="req">*</span></label>
+                  <input type="number" id="payYear" placeholder="2025" min="2000" max="2099" oninput="liveUpdate()" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Earnings Card -->
+          <div class="card">
+            <div class="card-header">
+              <svg viewBox="0 0 20 20" fill="currentColor"><path d="M8.433 7.418c.155-.103.346-.196.567-.267v1.698a2.305 2.305 0 01-.567-.267C8.07 8.34 8 8.114 8 8c0-.114.07-.34.433-.582zM11 12.849v-1.698c.22.071.412.164.567.267.364.243.433.468.433.582 0 .114-.07.34-.433.582a2.305 2.305 0 01-.567.267z"/><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-13a1 1 0 10-2 0v.092a4.535 4.535 0 00-1.676.662C6.602 6.234 6 7.009 6 8c0 .99.602 1.765 1.324 2.246.48.32 1.054.545 1.676.662v1.941c-.391-.127-.68-.317-.843-.504a1 1 0 10-1.51 1.31c.562.649 1.413 1.076 2.353 1.253V15a1 1 0 102 0v-.092a4.535 4.535 0 001.676-.662C13.398 13.766 14 12.991 14 12c0-.99-.602-1.765-1.324-2.246A4.535 4.535 0 0011 9.092V7.151c.391.127.68.317.843.504a1 1 0 101.511-1.31c-.563-.649-1.413-1.076-2.354-1.253V5z" clip-rule="evenodd"/></svg>
+              Earnings
+            </div>
+            <div class="card-body">
+              <div class="form-grid-2">
+                <div class="form-group">
+                  <label>Basic Salary</label>
+                  <div class="input-prefix"><span>₹</span><input type="number" id="basicSalary" placeholder="0" min="0" oninput="calcTotals()" /></div>
+                </div>
+                <div class="form-group">
+                  <label>HRA</label>
+                  <div class="input-prefix"><span>₹</span><input type="number" id="hra" placeholder="0" min="0" oninput="calcTotals()" /></div>
+                </div>
+                <div class="form-group">
+                  <label>Conveyance Allowance</label>
+                  <div class="input-prefix"><span>₹</span><input type="number" id="conveyance" placeholder="0" min="0" oninput="calcTotals()" /></div>
+                </div>
+                <div class="form-group">
+                  <label>Medical Allowance</label>
+                  <div class="input-prefix"><span>₹</span><input type="number" id="medical" placeholder="0" min="0" oninput="calcTotals()" /></div>
+                </div>
+                <div class="form-group">
+                  <label>Special Allowance</label>
+                  <div class="input-prefix"><span>₹</span><input type="number" id="special" placeholder="0" min="0" oninput="calcTotals()" /></div>
+                </div>
+                <div class="form-group">
+                  <label>Bonus</label>
+                  <div class="input-prefix"><span>₹</span><input type="number" id="bonus" placeholder="0" min="0" oninput="calcTotals()" /></div>
+                </div>
+                <div class="form-group">
+                  <label>Overtime Pay</label>
+                  <div class="input-prefix"><span>₹</span><input type="number" id="overtime" placeholder="0" min="0" oninput="calcTotals()" /></div>
+                </div>
+                <div class="form-group">
+                  <label>Other Earnings</label>
+                  <div class="input-prefix"><span>₹</span><input type="number" id="otherEarnings" placeholder="0" min="0" oninput="calcTotals()" /></div>
+                </div>
+              </div>
+              <div class="total-row earnings-total">
+                <span>Total Earnings</span>
+                <strong id="totalEarningsDisplay">₹0</strong>
+              </div>
+            </div>
+          </div>
+
+          <!-- Deductions Card -->
+          <div class="card">
+            <div class="card-header deductions-header">
+              <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M3 10a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1z" clip-rule="evenodd"/></svg>
+              Deductions
+            </div>
+            <div class="card-body">
+              <div class="form-grid-2">
+                <div class="form-group">
+                  <label>Provident Fund (PF)</label>
+                  <div class="input-prefix"><span>₹</span><input type="number" id="pf" placeholder="0" min="0" oninput="calcTotals()" /></div>
+                </div>
+                <div class="form-group">
+                  <label>Professional Tax</label>
+                  <div class="input-prefix"><span>₹</span><input type="number" id="profTax" placeholder="0" min="0" oninput="calcTotals()" /></div>
+                </div>
+                <div class="form-group">
+                  <label>Income Tax (TDS)</label>
+                  <div class="input-prefix"><span>₹</span><input type="number" id="tds" placeholder="0" min="0" oninput="calcTotals()" /></div>
+                </div>
+                <div class="form-group">
+                  <label>Loan Deduction</label>
+                  <div class="input-prefix"><span>₹</span><input type="number" id="loanDeduct" placeholder="0" min="0" oninput="calcTotals()" /></div>
+                </div>
+                <div class="form-group full">
+                  <label>Other Deductions</label>
+                  <div class="input-prefix"><span>₹</span><input type="number" id="otherDeduct" placeholder="0" min="0" oninput="calcTotals()" /></div>
+                </div>
+              </div>
+              <div class="total-row deductions-total">
+                <span>Total Deductions</span>
+                <strong id="totalDeductionsDisplay">₹0</strong>
+              </div>
+            </div>
+          </div>
+
+          <!-- Net Salary Summary -->
+          <div class="card net-card">
+            <div class="net-summary">
+              <div class="net-item">
+                <span>Gross Earnings</span>
+                <strong class="clr-earn" id="grossDisplay">₹0</strong>
+              </div>
+              <div class="net-divider">−</div>
+              <div class="net-item">
+                <span>Total Deductions</span>
+                <strong class="clr-deduct" id="deductSummary">₹0</strong>
+              </div>
+              <div class="net-divider">=</div>
+              <div class="net-item net-pay-item">
+                <span>Net Pay</span>
+                <strong class="net-amount" id="netDisplay">₹0</strong>
+              </div>
+            </div>
+            <p class="net-words" id="netWords">Amount in words will appear here</p>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="action-bar">
+            <button class="btn btn-ghost" onclick="resetForm()">
+              <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M4 2a1 1 0 011 1v2.101a7.002 7.002 0 0111.601 2.566 1 1 0 11-1.885.666A5.002 5.002 0 005.999 7H9a1 1 0 010 2H4a1 1 0 01-1-1V3a1 1 0 011-1zm.008 9.057a1 1 0 011.276.61A5.002 5.002 0 0014.001 13H11a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0v-2.101a7.002 7.002 0 01-11.601-2.566 1 1 0 01.61-1.276z" clip-rule="evenodd"/></svg>
+              Reset Form
+            </button>
+            <button class="btn btn-secondary" onclick="saveRecord()">
+              <svg viewBox="0 0 20 20" fill="currentColor"><path d="M7.707 10.293a1 1 0 10-1.414 1.414l3 3a1 1 0 001.414 0l3-3a1 1 0 00-1.414-1.414L11 11.586V6h5a2 2 0 012 2v7a2 2 0 01-2 2H4a2 2 0 01-2-2V8a2 2 0 012-2h5v5.586l-1.293-1.293z"/></svg>
+              Save Record
+            </button>
+            <button class="btn btn-primary" onclick="generateSlip()">
+              <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M6 2a2 2 0 00-2 2v12a2 2 0 002 2h8a2 2 0 002-2V7.414A2 2 0 0015.414 6L12 2.586A2 2 0 0010.586 2H6zm5 6a1 1 0 10-2 0v3.586l-1.293-1.293a1 1 0 10-1.414 1.414l3 3a1 1 0 001.414 0l3-3a1 1 0 00-1.414-1.414L11 11.586V8z" clip-rule="evenodd"/></svg>
+              Generate Preview
+            </button>
+          </div>
+        </div>
+
+        <!-- RIGHT: PREVIEW PANEL -->
+        <div class="preview-panel" id="previewPanel">
+          <div class="preview-header">
+            <span class="preview-label">Live Preview</span>
+            <div class="preview-actions" id="previewActions" style="display:none">
+              <button class="btn-icon" onclick="printSlip()" title="Print">
+                <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M5 4v3H4a2 2 0 00-2 2v3a2 2 0 002 2h1v2a2 2 0 002 2h6a2 2 0 002-2v-2h1a2 2 0 002-2V9a2 2 0 00-2-2h-1V4a2 2 0 00-2-2H7a2 2 0 00-2 2zm8 0v3H7V4h6zm-5 9v-2h4v2H8zm-1 2v-2H6v2h2zm6 0h-2v-2h2v2z" clip-rule="evenodd"/></svg>
+              </button>
+              <button class="btn-icon" onclick="downloadPDF()" title="Download PDF">
+                <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M6 2a2 2 0 00-2 2v12a2 2 0 002 2h8a2 2 0 002-2V7.414A2 2 0 0015.414 6L12 2.586A2 2 0 0010.586 2H6zm5 6a1 1 0 10-2 0v3.586l-1.293-1.293a1 1 0 10-1.414 1.414l3 3a1 1 0 001.414 0l3-3a1 1 0 00-1.414-1.414L11 11.586V8z" clip-rule="evenodd"/></svg>
+              </button>
+              <button class="btn-icon" onclick="exportCSV()" title="Export CSV">
+                <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586V3a1 1 0 112 0v7.586l1.293-1.293a1 1 0 111.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 010-1.414z" clip-rule="evenodd"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Placeholder when no preview -->
+          <div class="preview-placeholder" id="previewPlaceholder">
+            <svg viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect x="10" y="8" width="60" height="64" rx="6" fill="var(--c-surface2)"/>
+              <rect x="18" y="20" width="44" height="4" rx="2" fill="var(--c-border)"/>
+              <rect x="18" y="30" width="32" height="3" rx="2" fill="var(--c-border)"/>
+              <rect x="18" y="39" width="44" height="2" rx="1" fill="var(--c-border)"/>
+              <rect x="18" y="45" width="44" height="2" rx="1" fill="var(--c-border)"/>
+              <rect x="18" y="51" width="44" height="2" rx="1" fill="var(--c-border)"/>
+              <rect x="18" y="60" width="28" height="4" rx="2" fill="var(--c-primary-muted)"/>
+            </svg>
+            <p>Fill in the form and click <strong>Generate Preview</strong><br>to see the salary slip here</p>
+          </div>
+
+          <!-- Salary Slip Document -->
+          <div class="slip-document" id="slipDocument" style="display:none">
+            <!-- slip content injected by JS -->
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ===== PAGE: SAVED RECORDS ===== -->
+    <section class="page" id="page-records">
+      <div class="records-header">
+        <div class="records-search">
+          <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clip-rule="evenodd"/></svg>
+          <input type="text" id="searchInput" placeholder="Search by name, ID, or period…" oninput="renderRecords()" />
+        </div>
+        <button class="btn btn-danger" onclick="clearAllRecords()">
+          <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
+          Clear All
+        </button>
+      </div>
+      <div class="records-grid" id="recordsGrid">
+        <!-- Injected by JS -->
+      </div>
+      <div class="empty-state" id="emptyRecords" style="display:none">
+        <svg viewBox="0 0 80 80" fill="none"><rect x="10" y="20" width="60" height="48" rx="6" fill="var(--c-surface2)"/><rect x="22" y="32" width="36" height="3" rx="1.5" fill="var(--c-border)"/><rect x="22" y="40" width="24" height="3" rx="1.5" fill="var(--c-border)"/><path d="M40 8v8M36 10l4-4 4 4" stroke="var(--c-border)" stroke-width="2" stroke-linecap="round"/></svg>
+        <p>No saved records yet.<br>Generate and save a salary slip to see it here.</p>
+      </div>
+    </section>
+
+    <!-- ===== PAGE: EMPLOYEES ===== -->
+    <section class="page" id="page-employees">
+      <div class="employees-layout">
+        <div class="employees-left">
+          <div class="card">
+            <div class="card-header">
+              <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 9a3 3 0 100-6 3 3 0 000 6zm-7 9a7 7 0 1114 0H3z" clip-rule="evenodd"/></svg>
+              Employee Form
+            </div>
+            <div class="card-body">
+              <div class="form-grid-2">
+                <div class="form-group">
+                  <label>Employee ID</label>
+                  <input type="text" id="empManageId" readonly />
+                </div>
+                <div class="form-group">
+                  <label>Status</label>
+                  <select id="empManageStatus">
+                    <option value="Active">Active</option>
+                    <option value="Inactive">Inactive</option>
+                  </select>
+                </div>
+                <div class="form-group full">
+                  <label>Full Name <span class="req">*</span></label>
+                  <input type="text" id="empManageName" placeholder="Jane Doe" />
+                </div>
+                <div class="form-group">
+                  <label>Email</label>
+                  <input type="email" id="empManageEmail" placeholder="jane@company.com" />
+                </div>
+                <div class="form-group">
+                  <label>Phone</label>
+                  <input type="text" id="empManagePhone" placeholder="+91 98765 43210" />
+                </div>
+                <div class="form-group">
+                  <label>Department <span class="req">*</span></label>
+                  <select id="empManageDepartment"></select>
+                </div>
+                <div class="form-group">
+                  <label>Position</label>
+                  <input type="text" id="empManagePosition" placeholder="Software Engineer" />
+                </div>
+                <div class="form-group">
+                  <label>Monthly Salary</label>
+                  <div class="input-prefix"><span>₹</span><input type="number" id="empManageSalary" placeholder="0" min="0" /></div>
+                </div>
+                <div class="form-group">
+                  <label>Join Date</label>
+                  <input type="date" id="empManageJoinDate" />
+                </div>
+                <div class="form-group full">
+                  <label>Address</label>
+                  <input type="text" id="empManageAddress" placeholder="123 Main Street, City" />
+                </div>
+                <div class="form-group full">
+                  <label>Employee Photo</label>
+                  <div class="logo-upload-row">
+                    <div class="logo-preview" id="empPhotoPreview">
+                      <svg viewBox="0 0 40 40" fill="none"><rect width="40" height="40" rx="8" fill="#EFF6FF"/><path d="M12 28l6-8 4 5 3-4 5 7H12z" fill="#BFDBFE"/><circle cx="26" cy="16" r="3" fill="#93C5FD"/></svg>
+                    </div>
+                    <div class="logo-upload-wrap">
+                      <label class="upload-btn" for="empPhotoUpload">Upload Photo</label>
+                      <input type="file" id="empPhotoUpload" accept="image/*" onchange="handleEmployeePhotoUpload(event)" />
+                      <span class="upload-hint">PNG, JPG up to 2MB</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="action-bar">
+                <button class="btn btn-secondary" onclick="resetEmployeeForm()">Clear</button>
+                <button class="btn btn-primary" onclick="saveEmployee()">Save Employee</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M3 5a1 1 0 011-1h12a1 1 0 011 1v1H3V5zm0 3h14v7a2 2 0 01-2 2H5a2 2 0 01-2-2V8z" clip-rule="evenodd"/></svg>
+              Department Management
+            </div>
+            <div class="card-body">
+              <div class="dept-controls">
+                <input type="text" id="departmentInput" placeholder="Add a department" />
+                <button class="btn btn-primary" onclick="addDepartment()">Add</button>
+              </div>
+              <div class="dept-tags" id="departmentTags"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="employees-right">
+          <div class="card employee-profile-card">
+            <div class="employee-profile-header">
+              <div class="employee-avatar" id="profileAvatar">
+                <svg viewBox="0 0 40 40" fill="none"><rect width="40" height="40" rx="20" fill="#E2E8F0"/><path d="M20 20a4 4 0 100-8 4 4 0 000 8zm0 2c-4.42 0-8 2.24-8 5v1h16v-1c0-2.76-3.58-5-8-5z" fill="#64748B"/></svg>
+              </div>
+              <div>
+                <div class="profile-name" id="profileName">Employee Profile</div>
+                <div class="profile-meta" id="profileMeta">Select or add an employee</div>
+              </div>
+            </div>
+            <div class="profile-stats">
+              <div>
+                <span>Status</span>
+                <strong id="profileStatus">—</strong>
+              </div>
+              <div>
+                <span>Department</span>
+                <strong id="profileDepartment">—</strong>
+              </div>
+              <div>
+                <span>Joined</span>
+                <strong id="profileJoinDate">—</strong>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <svg viewBox="0 0 20 20" fill="currentColor"><path d="M3 4a2 2 0 012-2h10a2 2 0 012 2v12a2 2 0 01-2 2H5a2 2 0 01-2-2V4zm3 2a1 1 0 000 2h8a1 1 0 100-2H6zm0 4a1 1 0 100 2h5a1 1 0 100-2H6z"/></svg>
+              Employee Directory
+            </div>
+            <div class="card-body">
+              <div class="employee-toolbar">
+                <input type="text" id="employeeSearch" placeholder="Search employee" oninput="renderEmployees()" />
+                <select id="employeeFilterStatus" onchange="renderEmployees()">
+                  <option value="All">All Status</option>
+                  <option value="Active">Active</option>
+                  <option value="Inactive">Inactive</option>
+                </select>
+                <select id="employeeFilterDepartment" onchange="renderEmployees()">
+                  <option value="All">All Departments</option>
+                </select>
+              </div>
+              <div class="table-wrap">
+                <table class="employee-table">
+                  <thead>
+                    <tr>
+                      <th><button class="sort-btn" data-sort="id">ID</button></th>
+                      <th><button class="sort-btn" data-sort="name">Employee</button></th>
+                      <th><button class="sort-btn" data-sort="department">Department</button></th>
+                      <th><button class="sort-btn" data-sort="status">Status</button></th>
+                      <th><button class="sort-btn" data-sort="joinDate">Join Date</button></th>
+                      <th>Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody id="employeeTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== PAGE: ATTENDANCE ===== -->
+    <section class="page" id="page-attendance">
+      <div class="attendance-layout">
+        <div class="card attendance-controls-card">
+          <div class="card-header">
+            <svg viewBox="0 0 20 20" fill="currentColor"><path d="M6 2a1 1 0 011 1v1h6V3a1 1 0 112 0v1h1a2 2 0 012 2v10a2 2 0 01-2 2H4a2 2 0 01-2-2V6a2 2 0 012-2h1V3a1 1 0 011-1zm10 5H4v9h12V7z"/></svg>
+            Attendance Controls
+          </div>
+          <div class="card-body">
+            <div class="form-grid-2">
+              <div class="form-group">
+                <label>Employee</label>
+                <select id="attendanceEmployeeSelect" onchange="loadAttendanceForSelectedEmployee()"></select>
+              </div>
+              <div class="form-group">
+                <label>Month</label>
+                <select id="attendanceMonthSelect" onchange="renderAttendanceCalendar()"></select>
+              </div>
+              <div class="form-group">
+                <label>Year</label>
+                <input type="number" id="attendanceYearInput" min="2000" max="2099" oninput="renderAttendanceCalendar()" />
+              </div>
+              <div class="form-group">
+                <label>Attendance Status</label>
+                <select id="attendanceStatusSelect">
+                  <option value="Present">Present</option>
+                  <option value="Absent">Absent</option>
+                  <option value="Half Day">Half Day</option>
+                  <option value="Paid Leave">Paid Leave</option>
+                  <option value="Unpaid Leave">Unpaid Leave</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Late Arrival (mins)</label>
+                <input type="number" id="attendanceLateInput" min="0" value="0" />
+              </div>
+              <div class="form-group">
+                <label>Notes</label>
+                <input type="text" id="attendanceNotesInput" placeholder="Optional note" />
+              </div>
+            </div>
+            <div class="action-bar">
+              <button class="btn btn-secondary" onclick="saveAttendanceRecord()">Save Day</button>
+              <button class="btn btn-primary" onclick="applyAttendanceToMonth()">Apply Month</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card attendance-calendar-card">
+          <div class="card-header">
+            <svg viewBox="0 0 20 20" fill="currentColor"><path d="M6 2a1 1 0 011 1v1h6V3a1 1 0 112 0v1h1a2 2 0 012 2v10a2 2 0 01-2 2H4a2 2 0 01-2-2V6a2 2 0 012-2h1V3a1 1 0 011-1zm10 5H4v9h12V7z"/></svg>
+            Monthly Attendance Calendar
+          </div>
+          <div class="card-body">
+            <div class="attendance-calendar-header">
+              <button class="btn btn-ghost" onclick="changeMonth(-1)">◀</button>
+              <strong id="attendanceMonthLabel"></strong>
+              <button class="btn btn-ghost" onclick="changeMonth(1)">▶</button>
+            </div>
+            <div class="attendance-weekdays">
+              <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+            </div>
+            <div class="attendance-grid" id="attendanceGrid"></div>
+          </div>
+        </div>
+
+        <div class="card attendance-summary-card">
+          <div class="card-header">
+            <svg viewBox="0 0 20 20" fill="currentColor"><path d="M3 3h14v14H3z"/></svg>
+            Attendance Summary
+          </div>
+          <div class="card-body">
+            <div class="attendance-summary-stats">
+              <div><span>Present</span><strong id="summaryPresent">0</strong></div>
+              <div><span>Absent</span><strong id="summaryAbsent">0</strong></div>
+              <div><span>Half Day</span><strong id="summaryHalf">0</strong></div>
+              <div><span>Leave</span><strong id="summaryLeave">0</strong></div>
+              <div><span>Late Arrivals</span><strong id="summaryLate">0</strong></div>
+              <div><span>Attendance %</span><strong id="summaryPercent">0%</strong></div>
+            </div>
+            <div class="attendance-salary-row">
+              <span>Estimated Salary</span>
+              <strong id="summarySalary">₹0</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="card attendance-report-card">
+          <div class="card-header">
+            <svg viewBox="0 0 20 20" fill="currentColor"><path d="M4 3h12a1 1 0 011 1v12a1 1 0 01-1 1H4a1 1 0 01-1-1V4a1 1 0 011-1zm2 2v2h8V5H6zm0 4v2h5v-2H6zm0 4v2h3v-2H6z"/></svg>
+            Monthly Report
+          </div>
+          <div class="card-body">
+            <div class="table-wrap">
+              <table class="employee-table attendance-table">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Status</th>
+                    <th>Late (min)</th>
+                    <th>Notes</th>
+                  </tr>
+                </thead>
+                <tbody id="attendanceReportBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ===== TOAST ===== -->
+  <div class="toast" id="toast"></div>
+
+  <!-- ===== PRINT STYLES: injected slip ===== -->
+  <div id="printArea" style="display:none"></div>
+
+  <script src="script.js"></script>
+</body>
+</html>
