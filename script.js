@@ -3,7 +3,8 @@ const STORAGE_KEYS = {
   records: 'payslip-records',
   employees: 'payslip-employees',
   departments: 'payslip-departments',
-  attendance: 'payslip-attendance'
+  attendance: 'payslip-attendance',
+  draft: 'payslip-draft'
 };
 
 let records = [];
@@ -17,10 +18,17 @@ let currentAttendanceEmployee = '';
 let currentAttendanceMonth = new Date().getMonth();
 let currentAttendanceYear = new Date().getFullYear();
 let selectedAttendanceDate = '';
+let currentOtp = '';
+let otpChannel = '';
+let contactVerified = false;
 
 window.addEventListener('DOMContentLoaded', () => {
   initializeTheme();
   initializePage();
+  bindFormAutoSave();
+  bindEmployeeIdLookup();
+  restoreDraft();
+  setCurrentPeriodDefaults();
   loadRecords();
   loadEmployees();
   loadDepartments();
@@ -120,6 +128,336 @@ function toggleSidebar() {
   }
 }
 
+function bindEmployeeIdLookup() {
+  const empIdInput = document.getElementById('empId');
+  if (empIdInput) {
+    empIdInput.addEventListener('input', syncEmployeeDetailsFromId);
+    empIdInput.addEventListener('change', syncEmployeeDetailsFromId);
+  }
+}
+
+function resetContactVerification() {
+  currentOtp = '';
+  otpChannel = '';
+  contactVerified = false;
+  const otpInput = document.getElementById('otpCode');
+  const otpHint = document.getElementById('otpHint');
+  const fallbackButton = document.getElementById('otpFallbackButton');
+  if (otpInput) otpInput.value = '';
+  if (otpHint) otpHint.textContent = 'A 6-digit OTP will be sent to the saved phone number or email.';
+  if (fallbackButton) fallbackButton.style.display = 'none';
+  toggleProtectedSections(false);
+}
+
+function syncEmployeeDetailsFromId() {
+  const empIdInput = document.getElementById('empId');
+  const empNameInput = document.getElementById('empName');
+  const departmentInput = document.getElementById('department');
+  const designationInput = document.getElementById('designation');
+
+  if (!empIdInput || !empNameInput) return;
+
+  const enteredId = empIdInput.value.trim().toUpperCase();
+  if (!enteredId) return;
+
+  const matchedEmployee = employees.find((employee) => employee.id?.toUpperCase() === enteredId);
+  if (!matchedEmployee) return;
+
+  if (!empNameInput.value.trim() || empNameInput.value.trim().toLowerCase() === 'employee name') {
+    empNameInput.value = matchedEmployee.name || '';
+  }
+
+  if (departmentInput && !departmentInput.value.trim() && matchedEmployee.department) {
+    departmentInput.value = matchedEmployee.department;
+  }
+
+  if (designationInput && !designationInput.value.trim() && matchedEmployee.position) {
+    designationInput.value = matchedEmployee.position;
+  }
+
+  resetContactVerification();
+  const hint = document.getElementById('otpHint');
+  if (hint) {
+    const phone = matchedEmployee.phone?.trim();
+    const email = matchedEmployee.email?.trim();
+    if (phone) {
+      hint.textContent = `A 6-digit OTP will be sent to the saved phone number ending in ${phone.slice(-4)}.`;
+    } else if (email) {
+      hint.textContent = `A 6-digit OTP will be sent to ${email}.`;
+    } else {
+      hint.textContent = 'No contact details are available for this employee.';
+    }
+  }
+
+  persistDraft();
+}
+
+function bindFormAutoSave() {
+  document.querySelectorAll('#page-generator input, #page-generator select').forEach((field) => {
+    if (field.type === 'file') return;
+    field.addEventListener('input', persistDraft);
+    field.addEventListener('change', persistDraft);
+    field.addEventListener('keydown', handleFieldKeydown);
+  });
+}
+
+function handleFieldKeydown(event) {
+  if (event.key !== 'Enter') return;
+  const fields = Array.from(document.querySelectorAll('#page-generator input:not([type="file"]), #page-generator select'));
+  const currentIndex = fields.indexOf(event.target);
+  if (currentIndex === -1) return;
+  const nextField = fields[currentIndex + 1];
+  if (nextField) {
+    event.preventDefault();
+    nextField.focus();
+  }
+}
+
+function updateDraftStatus(message) {
+  const draftStatus = document.getElementById('draftStatus');
+  if (draftStatus) {
+    draftStatus.textContent = message;
+  }
+}
+
+function getMatchedEmployeeFromForm() {
+  const empId = getInputValue('empId').toUpperCase();
+  const empName = getInputValue('empName').toLowerCase();
+
+  return employees.find((employee) => {
+    const employeeId = employee.id?.toUpperCase() || '';
+    const employeeName = employee.name?.toLowerCase() || '';
+    return employeeId === empId || employeeName === empName;
+  });
+}
+
+function sendOtpToContact(useEmailFallback = false) {
+  const matchedEmployee = getMatchedEmployeeFromForm();
+  if (!matchedEmployee) {
+    showToast('Please select a saved employee first', 'error');
+    return;
+  }
+
+  const phone = matchedEmployee.phone?.trim();
+  const email = matchedEmployee.email?.trim();
+  const target = useEmailFallback
+    ? (email ? { type: 'email', value: email } : null)
+    : (phone ? { type: 'phone', value: phone } : (email ? { type: 'email', value: email } : null));
+
+  if (!target) {
+    showToast('No phone or email is available for this employee', 'error');
+    return;
+  }
+
+  currentOtp = String(Math.floor(100000 + Math.random() * 900000));
+  otpChannel = target.type;
+  contactVerified = false;
+
+  const fallbackButton = document.getElementById('otpFallbackButton');
+  if (fallbackButton) {
+    fallbackButton.style.display = target.type === 'phone' && email ? 'inline-flex' : 'none';
+  }
+
+  const otpHint = document.getElementById('otpHint');
+  if (otpHint) {
+    const label = target.type === 'phone'
+      ? `OTP sent to ${target.value}`
+      : `OTP sent to ${target.value}`;
+    otpHint.textContent = label;
+  }
+
+  showToast(`OTP sent to ${target.type === 'phone' ? 'phone' : 'email'}`);
+}
+
+function toggleProtectedSections(show) {
+  ['earningsCard', 'deductionsCard', 'summaryCard'].forEach((id) => {
+    const element = document.getElementById(id);
+    if (element) element.style.display = show ? '' : 'none';
+  });
+
+  const previewPlaceholder = document.getElementById('previewPlaceholder');
+  const previewGate = document.getElementById('previewGate');
+  const previewActions = document.getElementById('previewActions');
+  if (previewPlaceholder) {
+    previewPlaceholder.style.display = show ? 'none' : 'flex';
+  }
+  if (previewGate) {
+    previewGate.style.display = show ? 'none' : 'block';
+  }
+  if (previewActions) {
+    previewActions.style.display = show ? 'flex' : 'none';
+  }
+}
+
+function verifyOtp() {
+  const otpInput = document.getElementById('otpCode');
+  if (!otpInput) return;
+
+  if (!currentOtp) {
+    showToast('Please send an OTP first', 'error');
+    return;
+  }
+
+  if (otpInput.value.trim() === currentOtp) {
+    contactVerified = true;
+    const otpHint = document.getElementById('otpHint');
+    if (otpHint) {
+      otpHint.textContent = `Verified via ${otpChannel === 'phone' ? 'phone' : 'email'}.`;
+    }
+    toggleProtectedSections(true);
+    showToast('Contact verified successfully');
+  } else {
+    showToast('The OTP entered is incorrect', 'error');
+  }
+}
+
+function collectFormData() {
+  const data = {};
+  document.querySelectorAll('#page-generator input, #page-generator select').forEach((field) => {
+    if (field.type === 'file' || field.type === 'button') return;
+    data[field.id] = field.value;
+  });
+  const logoPreview = document.getElementById('logoPreview')?.querySelector('img')?.src || '';
+  data.logoPreview = logoPreview;
+  return data;
+}
+
+function persistDraft() {
+  clearFieldErrors();
+  localStorage.setItem(STORAGE_KEYS.draft, JSON.stringify(collectFormData()));
+  updateDraftStatus('Draft saved automatically');
+}
+
+function restoreDraft() {
+  const storedDraft = localStorage.getItem(STORAGE_KEYS.draft);
+  if (!storedDraft) return;
+
+  try {
+    const draft = JSON.parse(storedDraft);
+    Object.entries(draft).forEach(([id, value]) => {
+      if (id === 'logoPreview') return;
+      const field = document.getElementById(id);
+      if (field) {
+        field.value = value || '';
+      }
+    });
+
+    const preview = document.getElementById('logoPreview');
+    if (preview && draft.logoPreview) {
+      preview.innerHTML = `<img src="${draft.logoPreview}" alt="Company logo">`;
+    }
+
+    calcTotals();
+  } catch (error) {
+    console.error('Unable to restore draft', error);
+  }
+}
+
+function setCurrentPeriodDefaults() {
+  const payMonthInput = document.getElementById('payMonth');
+  const payYearInput = document.getElementById('payYear');
+  const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const today = new Date();
+
+  if (payMonthInput && !payMonthInput.value) {
+    payMonthInput.value = months[today.getMonth()];
+  }
+  if (payYearInput && !payYearInput.value) {
+    payYearInput.value = today.getFullYear();
+  }
+
+  persistDraft();
+}
+
+function clearFieldErrors() {
+  document.querySelectorAll('.field-error').forEach((field) => field.classList.remove('field-error'));
+}
+
+function validateRequiredFields() {
+  clearFieldErrors();
+  const requiredIds = ['companyName', 'empName', 'empId', 'designation', 'payMonth', 'payYear'];
+  const missing = requiredIds.filter((id) => !getInputValue(id));
+
+  missing.forEach((id) => {
+    document.getElementById(id)?.classList.add('field-error');
+  });
+
+  if (missing.length) {
+    showToast('Please complete the required fields before generating or saving', 'error');
+    document.getElementById(missing[0])?.focus();
+    return false;
+  }
+
+  return true;
+}
+
+function focusFirstEmptyField() {
+  const requiredIds = ['companyName', 'empName', 'empId', 'designation', 'payMonth', 'payYear'];
+  const targetId = requiredIds.find((id) => !getInputValue(id));
+  if (targetId) {
+    document.getElementById(targetId)?.focus();
+  }
+}
+
+function quickPreview() {
+  if (!validateRequiredFields()) {
+    focusFirstEmptyField();
+    return;
+  }
+  generateSlip();
+}
+
+function fillSampleData() {
+  const sampleData = {
+    companyName: 'Acme Corp Pvt. Ltd.',
+    companyAddress: '123 MG Road, Bengaluru, KA 560001',
+    empName: 'Riya Sharma',
+    empId: 'EMP-2024-042',
+    designation: 'Senior Software Engineer',
+    department: 'Engineering',
+    doj: '2023-06-15',
+    panNo: 'ABCDE1234F',
+    payMonth: 'July',
+    payYear: '2026',
+    basicSalary: '85000',
+    hra: '20000',
+    conveyance: '2500',
+    medical: '2000',
+    special: '10000',
+    bonus: '5000',
+    overtime: '3000',
+    otherEarnings: '1500',
+    pf: '7000',
+    profTax: '200',
+    tds: '8000',
+    loanDeduct: '1500',
+    otherDeduct: '1000'
+  };
+
+  applyFormData(sampleData);
+  persistDraft();
+  generateSlip();
+  showToast('Sample salary slip loaded');
+}
+
+function applyFormData(values) {
+  Object.entries(values || {}).forEach(([id, value]) => {
+    const field = document.getElementById(id);
+    if (!field) return;
+    if (field.tagName === 'SELECT' || field.type === 'text' || field.type === 'number' || field.type === 'date' || field.type === 'email') {
+      field.value = value ?? '';
+    }
+  });
+
+  const preview = document.getElementById('logoPreview');
+  if (preview && values?.logoPreview) {
+    preview.innerHTML = `<img src="${values.logoPreview}" alt="Company logo">`;
+  }
+
+  syncEmployeeDetailsFromId();
+  calcTotals();
+}
+
 function getInputValue(id) {
   const element = document.getElementById(id);
   return element ? element.value.trim() : '';
@@ -163,8 +501,34 @@ function calcTotals() {
   document.getElementById('netWords').textContent = `${toWords(net)} rupees only`;
 }
 
+function updateWorkflowStatus() {
+  const workflowStatus = document.getElementById('workflowStatus');
+  if (!workflowStatus) return;
+
+  const requiredIds = ['companyName', 'empName', 'empId', 'designation', 'payMonth', 'payYear'];
+  const completed = requiredIds.filter((id) => getInputValue(id)).length;
+  const matchedEmployee = getMatchedEmployeeFromForm();
+  const contactNeeded = matchedEmployee && (matchedEmployee.phone || matchedEmployee.email);
+
+  document.querySelectorAll('.workflow-step').forEach((step, index) => {
+    step.classList.toggle('active', index + 1 <= (completed >= requiredIds.length ? 3 : completed > 0 ? 2 : 1));
+  });
+
+  if (completed === requiredIds.length) {
+    workflowStatus.textContent = contactNeeded && !contactVerified
+      ? 'Great progress. Verify the employee contact before previewing or saving.'
+      : 'All required details are in place. You can preview or save the slip now.';
+  } else if (completed > 0) {
+    workflowStatus.textContent = `${completed}/${requiredIds.length} required fields completed. Fill the remaining details to continue.`;
+  } else {
+    workflowStatus.textContent = 'Start by filling the required fields to build the salary slip.';
+  }
+
+}
+
 function liveUpdate() {
   calcTotals();
+  updateWorkflowStatus();
   const slipDocument = document.getElementById('slipDocument');
   const previewPlaceholder = document.getElementById('previewPlaceholder');
 
@@ -174,23 +538,26 @@ function liveUpdate() {
 }
 
 function resetForm() {
-  const fields = document.querySelectorAll('input, select');
+  const fields = document.querySelectorAll('#page-generator input, #page-generator select');
   fields.forEach((field) => {
     if (field.type === 'file') return;
     if (field.type === 'date') {
       field.value = '';
     } else if (field.type === 'number' || field.type === 'text' || field.tagName === 'SELECT') {
-      if (field.id === 'payMonth') {
-        field.value = '';
-      } else {
-        field.value = '';
-      }
+      field.value = '';
     }
   });
+
+  const logoPreview = document.getElementById('logoPreview');
+  if (logoPreview) {
+    logoPreview.innerHTML = '<svg viewBox="0 0 40 40" fill="none"><rect width="40" height="40" rx="8" fill="#EFF6FF"/><path d="M12 28l6-8 4 5 3-4 5 7H12z" fill="#BFDBFE"/><circle cx="26" cy="16" r="3" fill="#93C5FD"/></svg>';
+  }
 
   const slipDocument = document.getElementById('slipDocument');
   const previewPlaceholder = document.getElementById('previewPlaceholder');
   const previewActions = document.getElementById('previewActions');
+  const logoUpload = document.getElementById('logoUpload');
+  const previewGate = document.getElementById('previewGate');
 
   if (slipDocument) {
     slipDocument.style.display = 'none';
@@ -202,7 +569,18 @@ function resetForm() {
   if (previewActions) {
     previewActions.style.display = 'none';
   }
+  if (previewGate) {
+    previewGate.style.display = 'block';
+  }
+  if (logoUpload) {
+    logoUpload.value = '';
+  }
 
+  setCurrentPeriodDefaults();
+  clearFieldErrors();
+  resetContactVerification();
+  persistDraft();
+  updateWorkflowStatus();
   calcTotals();
   showToast('Form reset successfully');
 }
@@ -222,11 +600,24 @@ function handleLogoUpload(event) {
     if (preview) {
       preview.innerHTML = `<img src="${reader.result}" alt="Company logo">`;
     }
+    persistDraft();
   };
   reader.readAsDataURL(file);
 }
 
 function generateSlip() {
+  if (!validateRequiredFields()) {
+    focusFirstEmptyField();
+    return;
+  }
+
+  const matchedEmployee = getMatchedEmployeeFromForm();
+  if (matchedEmployee && !contactVerified && (matchedEmployee.phone || matchedEmployee.email)) {
+    showToast('Please verify the employee contact OTP first', 'error');
+    document.getElementById('otpCode')?.focus();
+    return;
+  }
+
   const slipDocument = document.getElementById('slipDocument');
   const previewPlaceholder = document.getElementById('previewPlaceholder');
   const previewActions = document.getElementById('previewActions');
@@ -237,6 +628,7 @@ function generateSlip() {
   slipDocument.style.display = 'block';
   previewPlaceholder.style.display = 'none';
   previewActions.style.display = 'flex';
+  document.getElementById('previewPanel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 function buildSlipMarkup() {
@@ -382,11 +774,17 @@ function buildSlipMarkup() {
 }
 
 function saveRecord() {
-  const requiredFields = ['companyName', 'empName', 'empId', 'designation', 'payMonth', 'payYear'];
-  const missing = requiredFields.some((id) => !getInputValue(id));
+  if (!validateRequiredFields()) return;
 
-  if (missing) {
-    showToast('Please fill all required fields before saving');
+  const matchedEmployee = getMatchedEmployeeFromForm();
+  if (!matchedEmployee && !getInputValue('empId')) {
+    showToast('Please enter an employee ID before saving', 'error');
+    document.getElementById('empId')?.focus();
+    return;
+  }
+  if (matchedEmployee && !contactVerified && (matchedEmployee.phone || matchedEmployee.email)) {
+    showToast('Please verify the employee contact OTP first', 'error');
+    document.getElementById('otpCode')?.focus();
     return;
   }
 
@@ -395,10 +793,34 @@ function saveRecord() {
     id: `SLP-${String(records.length + 1).padStart(3, '0')}`,
     createdAt: now.toISOString(),
     companyName: getInputValue('companyName'),
+    companyAddress: getInputValue('companyAddress'),
     empName: getInputValue('empName'),
     empId: getInputValue('empId'),
+    designation: getInputValue('designation'),
     department: getInputValue('department') || 'N/A',
+    doj: getInputValue('doj'),
+    panNo: getInputValue('panNo'),
+    payMonth: getInputValue('payMonth'),
+    payYear: getInputValue('payYear'),
     payPeriod: `${getInputValue('payMonth')} ${getInputValue('payYear')}`,
+    earnings: {
+      basicSalary: getNumericValue('basicSalary'),
+      hra: getNumericValue('hra'),
+      conveyance: getNumericValue('conveyance'),
+      medical: getNumericValue('medical'),
+      special: getNumericValue('special'),
+      bonus: getNumericValue('bonus'),
+      overtime: getNumericValue('overtime'),
+      otherEarnings: getNumericValue('otherEarnings')
+    },
+    deductions: {
+      pf: getNumericValue('pf'),
+      profTax: getNumericValue('profTax'),
+      tds: getNumericValue('tds'),
+      loanDeduct: getNumericValue('loanDeduct'),
+      otherDeduct: getNumericValue('otherDeduct')
+    },
+    logoPreview: document.getElementById('logoPreview')?.querySelector('img')?.src || '',
     netPay: getNumericValue('basicSalary') + getNumericValue('hra') + getNumericValue('conveyance') + getNumericValue('medical') + getNumericValue('special') + getNumericValue('bonus') + getNumericValue('overtime') + getNumericValue('otherEarnings') - (getNumericValue('pf') + getNumericValue('profTax') + getNumericValue('tds') + getNumericValue('loanDeduct') + getNumericValue('otherDeduct'))
   };
 
@@ -474,11 +896,34 @@ function viewRecord(id) {
     showPage('generator', generatorLink);
   }
 
-  document.getElementById('companyName').value = record.companyName || '';
-  document.getElementById('empName').value = record.empName || '';
-  document.getElementById('empId').value = record.empId || '';
-  document.getElementById('department').value = record.department || '';
-  calcTotals();
+  applyFormData({
+    companyName: record.companyName || '',
+    companyAddress: record.companyAddress || '',
+    empName: record.empName || '',
+    empId: record.empId || '',
+    designation: record.designation || '',
+    department: record.department || '',
+    doj: record.doj || '',
+    panNo: record.panNo || '',
+    payMonth: record.payMonth || '',
+    payYear: record.payYear || '',
+    basicSalary: record.earnings?.basicSalary ?? '',
+    hra: record.earnings?.hra ?? '',
+    conveyance: record.earnings?.conveyance ?? '',
+    medical: record.earnings?.medical ?? '',
+    special: record.earnings?.special ?? '',
+    bonus: record.earnings?.bonus ?? '',
+    overtime: record.earnings?.overtime ?? '',
+    otherEarnings: record.earnings?.otherEarnings ?? '',
+    pf: record.deductions?.pf ?? '',
+    profTax: record.deductions?.profTax ?? '',
+    tds: record.deductions?.tds ?? '',
+    loanDeduct: record.deductions?.loanDeduct ?? '',
+    otherDeduct: record.deductions?.otherDeduct ?? '',
+    logoPreview: record.logoPreview || ''
+  });
+  persistDraft();
+  generateSlip();
   showToast('Loaded saved record');
 }
 
@@ -539,7 +984,7 @@ function showToast(message, type = 'info') {
   clearTimeout(showToast.timeout);
   showToast.timeout = setTimeout(() => {
     toast.className = 'toast';
-  }, 2500);
+  }, 2800);
 }
 
 function toWords(number) {
@@ -582,6 +1027,7 @@ function loadEmployees() {
   renderEmployees();
   updateEmployeeProfile();
   updatePayrollDashboard();
+  syncEmployeeDetailsFromId();
 }
 
 function loadDepartments() {

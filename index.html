@@ -134,6 +134,48 @@
 
     <!-- ===== PAGE: GENERATOR ===== -->
     <section class="page active" id="page-generator">
+      <div class="help-card">
+        <div class="help-card-content">
+          <div>
+            <strong>Quick start</strong>
+            <p>Fill the form, preview the slip, and save it in seconds.</p>
+          </div>
+          <div class="help-card-actions">
+            <button class="btn btn-secondary" type="button" onclick="fillSampleData()">Use Sample Data</button>
+            <button class="btn btn-primary" type="button" onclick="quickPreview()">Preview Slip</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="workflow-card">
+        <div class="workflow-steps">
+          <div class="workflow-step active" id="workflowStep1">
+            <span class="workflow-step-number">1</span>
+            <div>
+              <strong>Enter details</strong>
+              <p>Company and employee info</p>
+            </div>
+          </div>
+          <div class="workflow-step" id="workflowStep2">
+            <span class="workflow-step-number">2</span>
+            <div>
+              <strong>Verify contact</strong>
+              <p>Confirm employee phone or email</p>
+            </div>
+          </div>
+          <div class="workflow-step" id="workflowStep3">
+            <span class="workflow-step-number">3</span>
+            <div>
+              <strong>Preview & save</strong>
+              <p>Generate the slip instantly</p>
+            </div>
+          </div>
+        </div>
+        <div class="workflow-status" id="workflowStatus">Start by filling the required fields.</div>
+        <p class="workflow-tip">Tip: enter an employee ID to auto-fill saved details, then verify the contact at the end.</p>
+        <div class="draft-status" id="draftStatus">Draft is saved automatically.</div>
+      </div>
+
       <div class="generator-grid">
 
         <!-- LEFT: FORM PANEL -->
@@ -220,7 +262,7 @@
           </div>
 
           <!-- Earnings Card -->
-          <div class="card">
+          <div class="card" id="earningsCard" style="display:none">
             <div class="card-header">
               <svg viewBox="0 0 20 20" fill="currentColor"><path d="M8.433 7.418c.155-.103.346-.196.567-.267v1.698a2.305 2.305 0 01-.567-.267C8.07 8.34 8 8.114 8 8c0-.114.07-.34.433-.582zM11 12.849v-1.698c.22.071.412.164.567.267.364.243.433.468.433.582 0 .114-.07.34-.433.582a2.305 2.305 0 01-.567.267z"/><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-13a1 1 0 10-2 0v.092a4.535 4.535 0 00-1.676.662C6.602 6.234 6 7.009 6 8c0 .99.602 1.765 1.324 2.246.48.32 1.054.545 1.676.662v1.941c-.391-.127-.68-.317-.843-.504a1 1 0 10-1.51 1.31c.562.649 1.413 1.076 2.353 1.253V15a1 1 0 102 0v-.092a4.535 4.535 0 001.676-.662C13.398 13.766 14 12.991 14 12c0-.99-.602-1.765-1.324-2.246A4.535 4.535 0 0011 9.092V7.151c.391.127.68.317.843.504a1 1 0 101.511-1.31c-.563-.649-1.413-1.076-2.354-1.253V5z" clip-rule="evenodd"/></svg>
               Earnings
@@ -268,7 +310,7 @@
           </div>
 
           <!-- Deductions Card -->
-          <div class="card">
+          <div class="card" id="deductionsCard" style="display:none">
             <div class="card-header deductions-header">
               <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M3 10a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1z" clip-rule="evenodd"/></svg>
               Deductions
@@ -304,7 +346,7 @@
           </div>
 
           <!-- Net Salary Summary -->
-          <div class="card net-card">
+          <div class="card net-card" id="summaryCard" style="display:none">
             <div class="net-summary">
               <div class="net-item">
                 <span>Gross Earnings</span>
@@ -324,20 +366,45 @@
             <p class="net-words" id="netWords">Amount in words will appear here</p>
           </div>
 
+          <!-- Final Verification -->
+          <div class="card">
+            <div class="card-header">
+              <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 2a1 1 0 011 1v1.1A5.002 5.002 0 0114.9 8H16a1 1 0 110 2h-1.1a5.002 5.002 0 01-3.9 3.9V16a1 1 0 11-2 0v-1.1A5.002 5.002 0 015.1 10H4a1 1 0 110-2h1.1A5.002 5.002 0 019 3.1V2a1 1 0 011-1zm0 4a3 3 0 100 6 3 3 0 000-6z" clip-rule="evenodd"/></svg>
+              Final Verification
+            </div>
+            <div class="card-body">
+              <div class="form-group full">
+                <label>Contact Verification</label>
+                <div class="otp-box">
+                  <div class="otp-actions">
+                    <button class="btn btn-secondary" type="button" onclick="sendOtpToContact()">Send OTP</button>
+                    <button class="btn btn-ghost" type="button" id="otpFallbackButton" style="display:none" onclick="sendOtpToContact(true)">Send to Email</button>
+                  </div>
+                  <input type="text" id="otpCode" placeholder="Enter 6-digit OTP" maxlength="6" oninput="this.value=this.value.replace(/\D/g,'')" />
+                  <button class="btn btn-primary" type="button" onclick="verifyOtp()">Verify OTP</button>
+                  <p class="otp-hint" id="otpHint">A 6-digit OTP will be sent to the saved phone number or email.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
           <!-- Action Buttons -->
-          <div class="action-bar">
-            <button class="btn btn-ghost" onclick="resetForm()">
-              <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M4 2a1 1 0 011 1v2.101a7.002 7.002 0 0111.601 2.566 1 1 0 11-1.885.666A5.002 5.002 0 005.999 7H9a1 1 0 010 2H4a1 1 0 01-1-1V3a1 1 0 011-1zm.008 9.057a1 1 0 011.276.61A5.002 5.002 0 0014.001 13H11a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0v-2.101a7.002 7.002 0 01-11.601-2.566 1 1 0 01.61-1.276z" clip-rule="evenodd"/></svg>
-              Reset Form
-            </button>
-            <button class="btn btn-secondary" onclick="saveRecord()">
-              <svg viewBox="0 0 20 20" fill="currentColor"><path d="M7.707 10.293a1 1 0 10-1.414 1.414l3 3a1 1 0 001.414 0l3-3a1 1 0 00-1.414-1.414L11 11.586V6h5a2 2 0 012 2v7a2 2 0 01-2 2H4a2 2 0 01-2-2V8a2 2 0 012-2h5v5.586l-1.293-1.293z"/></svg>
-              Save Record
-            </button>
-            <button class="btn btn-primary" onclick="generateSlip()">
-              <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M6 2a2 2 0 00-2 2v12a2 2 0 002 2h8a2 2 0 002-2V7.414A2 2 0 0015.414 6L12 2.586A2 2 0 0010.586 2H6zm5 6a1 1 0 10-2 0v3.586l-1.293-1.293a1 1 0 10-1.414 1.414l3 3a1 1 0 001.414 0l3-3a1 1 0 00-1.414-1.414L11 11.586V8z" clip-rule="evenodd"/></svg>
-              Generate Preview
-            </button>
+          <div class="action-bar" id="actionBar">
+            <p class="action-hint" id="actionHint">Complete the required fields to unlock preview.</p>
+            <div class="action-buttons">
+              <button class="btn btn-ghost" id="resetFormBtn" onclick="resetForm()">
+                <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M4 2a1 1 0 011 1v2.101a7.002 7.002 0 0111.601 2.566 1 1 0 11-1.885.666A5.002 5.002 0 005.999 7H9a1 1 0 010 2H4a1 1 0 01-1-1V3a1 1 0 011-1zm.008 9.057a1 1 0 011.276.61A5.002 5.002 0 0014.001 13H11a1 1 0 110-2h5a1 1 0 011 1v5a1 1 0 11-2 0v-2.101a7.002 7.002 0 01-11.601-2.566 1 1 0 01.61-1.276z" clip-rule="evenodd"/></svg>
+                Reset Form
+              </button>
+              <button class="btn btn-secondary" id="saveRecordBtn" onclick="saveRecord()">
+                <svg viewBox="0 0 20 20" fill="currentColor"><path d="M7.707 10.293a1 1 0 10-1.414 1.414l3 3a1 1 0 001.414 0l3-3a1 1 0 00-1.414-1.414L11 11.586V6h5a2 2 0 012 2v7a2 2 0 01-2 2H4a2 2 0 01-2-2V8a2 2 0 012-2h5v5.586l-1.293-1.293z"/></svg>
+                Save Record
+              </button>
+              <button class="btn btn-primary" id="generateSlipBtn" onclick="generateSlip()">
+                <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M6 2a2 2 0 00-2 2v12a2 2 0 002 2h8a2 2 0 002-2V7.414A2 2 0 0015.414 6L12 2.586A2 2 0 0010.586 2H6zm5 6a1 1 0 10-2 0v3.586l-1.293-1.293a1 1 0 10-1.414 1.414l3 3a1 1 0 001.414 0l3-3a1 1 0 00-1.414-1.414L11 11.586V8z" clip-rule="evenodd"/></svg>
+                Generate Preview
+              </button>
+            </div>
           </div>
         </div>
 
@@ -360,6 +427,10 @@
 
           <!-- Placeholder when no preview -->
           <div class="preview-placeholder" id="previewPlaceholder">
+            <div class="preview-gate" id="previewGate" style="display:block">
+              <h3>Verify employee contact first</h3>
+              <p>Once the OTP is verified, earnings, deductions, and the live preview will appear here.</p>
+            </div>
             <svg viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
               <rect x="10" y="8" width="60" height="64" rx="6" fill="var(--c-surface2)"/>
               <rect x="18" y="20" width="44" height="4" rx="2" fill="var(--c-border)"/>

@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Salary Slip Generator | Secure Login</title>
+    <link rel="stylesheet" href="login.css" />
+  </head>
+  <body>
+    <div class="login-shell">
+      <div class="brand-panel">
+        <div class="brand-card">
+          <div class="brand-logo" aria-hidden="true">
+            <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect width="64" height="64" rx="16" fill="#2563EB" />
+              <path d="M18 22H46" stroke="white" stroke-width="4" stroke-linecap="round" />
+              <path d="M18 32H38" stroke="white" stroke-width="4" stroke-linecap="round" />
+              <path d="M18 42H32" stroke="white" stroke-width="4" stroke-linecap="round" />
+              <circle cx="46" cy="42" r="6" fill="#93C5FD" />
+            </svg>
+          </div>
+          <div>
+            <p class="eyebrow">Corporate Payroll Portal</p>
+            <h1>PaySlip<span>Pro</span></h1>
+            <p class="brand-copy">
+              Secure access for employees to manage salary slips, attendance, and payroll information.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-panel">
+        <form id="loginForm" novalidate>
+          <div class="form-header">
+            <p class="eyebrow">Employee Portal</p>
+            <h2>Welcome back</h2>
+            <p>Sign in to continue to your salary slip dashboard.</p>
+          </div>
+
+          <div class="field-group">
+            <label for="username">Employee ID or Username</label>
+            <input id="username" name="username" type="text" placeholder="Enter employee ID or username" />
+            <p class="error-message" id="usernameError"></p>
+          </div>
+
+          <div class="field-group">
+            <label for="password">Password</label>
+            <input id="password" name="password" type="password" placeholder="Enter your password" />
+            <p class="error-message" id="passwordError"></p>
+          </div>
+
+          <div class="field-group">
+            <label for="corporation">Corporation</label>
+            <select id="corporation" name="corporation">
+              <option value="">Select corporation</option>
+              <option value="Acme Corp">Acme Corp</option>
+              <option value="Northwind Industries">Northwind Industries</option>
+              <option value="Skyline Group">Skyline Group</option>
+              <option value="BluePeak Ltd">BluePeak Ltd</option>
+            </select>
+            <p class="error-message" id="corporationError"></p>
+          </div>
+
+          <div class="form-row">
+            <label class="checkbox-row" for="rememberMe">
+              <input id="rememberMe" name="rememberMe" type="checkbox" />
+              <span>Remember me</span>
+            </label>
+            <a href="#" class="text-link">Forgot Password?</a>
+          </div>
+
+          <button class="login-btn" id="loginButton" type="submit">
+            <span class="btn-text">Login</span>
+            <span class="spinner" aria-hidden="true"></span>
+          </button>
+
+          <p class="form-status" id="formStatus" role="status" aria-live="polite"></p>
+
+          <div class="footer-link">
+            <span>New employee?</span>
+            <a href="#" class="text-link">Create Account</a>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <script src="login.js"></script>
+  </body>
+</html>
